@@ -6,6 +6,7 @@ namespace YemenDrivingSimulator.Vehicle
     public sealed class WheelColliderVehicleController : MonoBehaviour
     {
         [SerializeField] private VehicleInputSource inputSource;
+        [SerializeField] private VehicleDrivetrain drivetrain;
         [SerializeField] private VehicleAxle[] axles;
         [SerializeField, Min(0f)] private float maxMotorTorque = 1800f;
         [SerializeField, Min(0f)] private float maxBrakeTorque = 3000f;
@@ -19,7 +20,24 @@ namespace YemenDrivingSimulator.Vehicle
         private int drivenWheelCount;
 
         public float SpeedKph => vehicleBody == null ? 0f : vehicleBody.velocity.magnitude * 3.6f;
+        public float SignedSpeedKph => vehicleBody == null
+            ? 0f
+            : Vector3.Dot(vehicleBody.velocity, transform.forward) * 3.6f;
+        public float EngineRpm => drivetrain == null ? 0f : drivetrain.EngineRpm;
+        public VehicleDrivetrain Drivetrain => drivetrain;
         public bool IsGrounded => axles != null && AnyWheelGrounded();
+
+        public void Configure(
+            VehicleInputSource configuredInputSource,
+            VehicleDrivetrain configuredDrivetrain,
+            VehicleAxle[] configuredAxles,
+            Vector3 configuredCenterOfMass)
+        {
+            inputSource = configuredInputSource;
+            drivetrain = configuredDrivetrain;
+            axles = configuredAxles;
+            centerOfMassOffset = configuredCenterOfMass;
+        }
 
         private void Awake()
         {
@@ -29,6 +47,11 @@ namespace YemenDrivingSimulator.Vehicle
             if (inputSource == null)
             {
                 inputSource = GetComponent<VehicleInputSource>();
+            }
+
+            if (drivetrain == null)
+            {
+                drivetrain = GetComponent<VehicleDrivetrain>();
             }
 
             if (inputSource == null)
@@ -66,11 +89,16 @@ namespace YemenDrivingSimulator.Vehicle
 
         private void FixedUpdate()
         {
-            VehicleInput input = inputSource.Current;
+            VehicleInput input = inputSource.ConsumeFixedStep();
+            float signedSpeedKph = SignedSpeedKph;
             float speedFactor = Mathf.Clamp01(SpeedKph / steeringFadeSpeedKph);
             float steeringScale = Mathf.Lerp(1f, highSpeedSteeringFactor, speedFactor);
             float steeringAngle = input.Steering * maxSteeringAngle * steeringScale;
-            float motorTorquePerWheel = input.Throttle * maxMotorTorque / drivenWheelCount;
+            float totalMotorTorque = drivetrain == null
+                || !drivetrain.isActiveAndEnabled
+                ? input.Throttle * maxMotorTorque
+                : drivetrain.Simulate(input, signedSpeedKph, Time.fixedDeltaTime);
+            float motorTorquePerWheel = totalMotorTorque / drivenWheelCount;
             float serviceBrakeTorque = input.Brake * maxBrakeTorque;
             float handbrakeTorque = input.Handbrake * maxHandbrakeTorque;
 
@@ -81,6 +109,22 @@ namespace YemenDrivingSimulator.Vehicle
                     motorTorquePerWheel,
                     serviceBrakeTorque,
                     handbrakeTorque);
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (axles == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < axles.Length; i++)
+            {
+                if (axles[i] != null)
+                {
+                    axles[i].SynchronizeVisuals();
+                }
             }
         }
 

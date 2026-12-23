@@ -13,16 +13,20 @@ An Android-focused Unity driving simulator following the route from Hajjah city,
 
 This repository currently contains the initial project architecture and a functional WheelCollider-based vehicle controller, with a keyboard input source for Editor playtesting. The controller applies steering, drive torque, service brakes, and handbrake torque to configured axles, and reduces steering authority as speed rises. `VehicleInput` is independently tested for safe input normalization.
 
-This milestone does **not** include a configured playable scene, a finished vehicle model, transmission/clutch behavior, mobile controls, the Yemen route/environment, traffic, or camera modes. Those are planned below; no geographic route data is fabricated here.
+## Milestone 2: playable vehicle prototype
+
+Open `Assets/YemenDrivingSimulator/Scenes/VehicleTestScene.unity` and press Play. Its scene bootstrap creates a flat test area, bounded road, lights, primitive rear-wheel-drive car, WheelColliders, a chase camera, and telemetry HUD. The configured vehicle controller uses the drivetrain component for wheel torque and continues to own axle steering/brakes. Vehicle and road materials are created at runtime to keep this temporary prototype self-contained; no imported model or prefab is required.
+
+Controls: **W/S** throttle/brake, **A/D** steering, **Space** handbrake, **Left Shift** clutch, **M** automatic/manual mode, **R/N/F** reverse/neutral/drive. In manual mode use **E/Q** to shift up/down while holding the clutch. Reverse is selected only below 3 km/h. The default transmission is automatic.
+
+The scene and wiring are committed, but Unity is not available in the authoring environment, so opening the scene, running EditMode tests, and checking play behavior still require Unity `2022.3.20f1`. The vehicle is a physics prototype, not a validated real-car tune. Mobile controls, the Yemen route, traffic, cockpit/external view switching, and Android release configuration remain planned work; no geographic data is fabricated here.
 
 ## Getting started
 
-1. Open this folder with Unity `2022.3.20f1` or a compatible 2022.3 LTS editor and allow Package Manager to resolve URP.
-2. Create a test scene and a vehicle root with a `Rigidbody`, `KeyboardVehicleInputSource`, and `WheelColliderVehicleController`.
-3. Configure the controller's axle references and WheelCollider suspension/tire settings in the Inspector. Use wheel colliders with matching left/right placement and assign steering, drive, service-brake, and handbrake roles per axle.
-4. Ensure the project has the legacy Input Manager available for the keyboard adapter (`Horizontal`, `Vertical`, and Space).
-5. Run the `YemenDrivingSimulator` EditMode tests with Unity Test Runner.
+1. Open this folder with Unity `2022.3.20f1` and allow Package Manager to resolve URP.
+2. Open `VehicleTestScene` from `Assets/YemenDrivingSimulator/Scenes` and press Play.
+3. Run the `YemenDrivingSimulator.Tests` EditMode tests with Unity Test Runner.
 
-`maxMotorTorque` is the total drive torque budget, distributed evenly over all configured driven wheels. The project's vehicle setup should tune WheelCollider friction curves, suspension, center of mass, and torque against a measured vehicle reference before treating handling as realistic.
+The prototype uses the legacy Input Manager (`Horizontal` and `Vertical` axes). `VehicleDrivetrain` owns engine RPM, torque-curve evaluation, forward/reverse ratios, mode, and gear selection; `WheelColliderVehicleController` distributes the resulting wheel torque across driven wheels and applies braking/steering.
 
 See [`Docs/IMPLEMENTATION_PLAN.md`](Docs/IMPLEMENTATION_PLAN.md) for architecture, milestone boundaries, and completion criteria.
