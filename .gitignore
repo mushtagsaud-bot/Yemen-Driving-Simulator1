@@ -1,23 +1,6 @@
-# Unity generated files
-[Ll]ibrary/
-[Tt]emp/
-[Oo]bj/
-[Bb]uild/
-[Bb]uilds/
-[Ll]ogs/
-[Uu]ser[Ss]ettings/
-MemoryCaptures/
-Recordings/
-
-# IDE and OS files
-.vs/
-.idea/
-.vscode/
-*.csproj
-*.sln
-*.user
-*.suo
-*.tmp
-*.orig
+node_modules
+dist
 .DS_Store
-Thumbs.db
+*.local
+.env
+.env.*
